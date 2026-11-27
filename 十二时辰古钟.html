@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>十二时辰古钟</title>
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap">
+<style>
+/* ===================== 基础 ===================== */
+:root{
+  --gold:#c9a227;
+  --gold-lt:#f2e0aa;
+  --paper:#ece4cb;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{
+  background:#04060a;
+  color:var(--paper);
+  font-family:"Noto Serif SC","Source Han Serif SC","Songti SC",STSong,SimSun,serif;
+  overflow:hidden;
+  -webkit-user-select:none;user-select:none;
+  -webkit-font-smoothing:antialiased;
+}
+
+/* 夜空与星点 */
+.bg{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(70% 55% at 50% 36%, rgba(201,162,39,.13), rgba(201,162,39,.03) 45%, transparent 72%),
+    radial-gradient(130% 100% at 50% 40%, #131820 0%, #0a0d12 46%, #04060a 100%);
+}
+.bg::after{
+  content:"";position:absolute;inset:0;opacity:.55;
+  background-image:
+    radial-gradient(1.6px 1.6px at 18% 16%, rgba(255,255,255,.55), transparent 60%),
+    radial-gradient(1.2px 1.2px at 76% 12%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(1.4px 1.4px at 33% 79%, rgba(255,255,255,.28), transparent 60%),
+    radial-gradient(1.6px 1.6px at 84% 68%, rgba(255,255,255,.42), transparent 60%),
+    radial-gradient(1.2px 1.2px at 8% 52%, rgba(255,255,255,.30), transparent 60%),
+    radial-gradient(1.4px 1.4px at 62% 88%, rgba(255,255,255,.30), transparent 60%),
+    radial-gradient(1.2px 1.2px at 46% 8%, rgba(255,255,255,.32), transparent 60%),
+    radial-gradient(1.4px 1.4px at 92% 34%, rgba(255,255,255,.26), transparent 60%),
+    radial-gradient(1.2px 1.2px at 22% 91%, rgba(255,255,255,.24), transparent 60%),
+    radial-gradient(1.6px 1.6px at 70% 44%, rgba(255,255,255,.22), transparent 60%);
+}
+
+/* ===================== 舞台 ===================== */
+.stage{
+  position:relative;z-index:1;
+  height:100vh;height:100dvh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:clamp(6px,1.5vh,18px);
+  padding:clamp(10px,2.4vh,26px) 16px;
+}
+
+/* 日期条 */
+.datebar{
+  display:flex;align-items:center;gap:.65em;
+  font-size:clamp(11px,1.55vmin,15px);
+  letter-spacing:.26em;
+  color:rgba(236,228,203,.62);
+}
+.datebar .sep{color:rgba(201,162,39,.38);letter-spacing:0}
+.datebar .lunar{color:rgba(201,162,39,.82)}
+
+/* ===================== 时辰盘 ===================== */
+.ring-wrap{
+  position:relative;
+  container-type:inline-size;
+  width:min(58vh,86vw,620px);
+  aspect-ratio:1/1;
+  flex:0 0 auto;
+  display:grid;place-items:center;
+}
+.ring{
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;
+}
+.track{fill:none;stroke:rgba(201,162,39,.14);stroke-width:1}
+.prog{
+  fill:none;stroke:url(#arcGrad);stroke-width:2.4;stroke-linecap:round;
+  stroke-dasharray:565.487;stroke-dashoffset:565.487;
+  transition:stroke-dashoffset 1s linear;
+  filter:drop-shadow(0 0 6px rgba(201,162,39,.35));
+}
+.inner{fill:none;stroke:rgba(201,162,39,.16);stroke-width:.6;stroke-dasharray:2 4}
+
+/* 环上十二字 */
+.labels{position:absolute;inset:0;z-index:1}
+.lab{
+  position:absolute;
+  transform:translate(-50%,-50%);
+  width:1em;text-align:center;line-height:1;
+  font-size:3.6vmin;font-size:4.4cqw;
+  color:rgba(236,228,203,.34);
+  transition:color .5s ease,text-shadow .5s ease,transform .5s ease;
+}
+.lab.on{
+  color:var(--gold-lt);
+  font-weight:700;
+  text-shadow:0 0 14px rgba(201,162,39,.75);
+  transform:translate(-50%,-50%) scale(1.3);
+}
+
+/* 中心大字 */
+.core{
+  position:relative;z-index:2;
+  display:flex;flex-direction:column;align-items:center;
+  gap:1.6cqw;
+}
+.big{
+  font-size:13.5vmin;font-size:24.5cqw;
+  font-weight:900;line-height:1;letter-spacing:.04em;
+  background:linear-gradient(180deg,#fff6d8 8%,#eed08a 42%,#c9a227 78%,#9a7719 100%);
+  -webkit-background-clip:text;background-clip:text;
+  color:transparent;
+  filter:drop-shadow(0 0 22px rgba(201,162,39,.22));
+}
+.alias{
+  font-size:5vmin;font-size:6.2cqw;
+  letter-spacing:.42em;padding-left:.42em;
+  color:rgba(236,228,203,.68);
+}
+
+/* ===================== 文字信息 ===================== */
+.clock{
+  font-size:clamp(18px,3.6vmin,32px);
+  letter-spacing:.2em;padding-left:.2em;
+  color:rgba(236,228,203,.82);
+  font-variant-numeric:tabular-nums;
+  font-feature-settings:"tnum";
+  text-shadow:0 0 24px rgba(201,162,39,.2);
+}
+.meta{
+  display:flex;align-items:center;
+  font-size:clamp(11px,1.75vmin,17px);
+  color:rgba(236,228,203,.62);
+  letter-spacing:.12em;
+}
+.cell{display:flex;align-items:baseline;gap:.55em}
+.cell + .cell{
+  margin-left:clamp(12px,2.4vmin,30px);
+  padding-left:clamp(12px,2.4vmin,30px);
+  border-left:1px solid rgba(201,162,39,.22);
+}
+.k{font-size:.8em;letter-spacing:.26em;color:rgba(201,162,39,.72)}
+.v{color:var(--paper);letter-spacing:.18em}
+
+.scene{
+  font-size:clamp(10px,1.35vmin,14px);
+  letter-spacing:.34em;padding-left:.34em;
+  color:rgba(236,228,203,.34);
+}
+
+/* 全屏按钮 */
+.fs{
+  position:fixed;right:18px;bottom:16px;z-index:5;
+  font-family:inherit;font-size:12px;letter-spacing:.24em;
+  color:rgba(236,228,203,.34);
+  background:transparent;border:1px solid rgba(201,162,39,.22);
+  padding:7px 14px;border-radius:2px;cursor:pointer;
+  transition:.3s;text-indent:.24em;
+}
+.fs:hover{
+  color:var(--gold-lt);
+  border-color:rgba(201,162,39,.6);
+  background:rgba(201,162,39,.06);
+}
+
+@keyframes pop{
+  0%{transform:scale(.93);opacity:.35}
+  60%{transform:scale(1.035)}
+  100%{transform:scale(1);opacity:1}
+}
+
+@media (max-height:620px){
+  .stage{gap:4px}
+  .scene{display:none}
+}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+
+<main class="stage">
+  <div class="datebar">
+    <span id="solar"></span>
+    <span class="sep">·</span>
+    <span id="weekday"></span>
+    <span class="sep" id="sep2">·</span>
+    <span class="lunar" id="lunar"></span>
+  </div>
+
+  <div class="ring-wrap">
+    <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="arcGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#7a5f14"/>
+          <stop offset="50%" stop-color="#f0dc9e"/>
+          <stop offset="100%" stop-color="#c9a227"/>
+        </linearGradient>
+        <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#c9a227" stop-opacity=".16"/>
+          <stop offset="62%" stop-color="#c9a227" stop-opacity=".05"/>
+          <stop offset="100%" stop-color="#c9a227" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="100" cy="100" r="72" fill="url(#coreGlow)"/>
+      <g transform="rotate(-90 100 100)">
+        <circle class="track" cx="100" cy="100" r="90"/>
+        <circle class="prog" id="prog" cx="100" cy="100" r="90"/>
+      </g>
+      <circle class="inner" cx="100" cy="100" r="76"/>
+      <g id="ticks"></g>
+    </svg>
+
+    <div class="labels" id="labels"></div>
+
+    <div class="core">
+      <div class="big" id="bigChar">子时</div>
+      <div class="alias" id="alias">夜半</div>
+    </div>
+  </div>
+
+  <div class="clock" id="clock">00:00:00</div>
+
+  <div class="meta">
+    <div class="cell"><span class="k">时辰</span><span class="v" id="range">23:00—01:00</span></div>
+    <div class="cell"><span class="k">刻</span><span class="v" id="ke">一刻</span></div>
+    <div class="cell"><span class="k">更点</span><span class="v" id="gengdian">三更一点</span></div>
+  </div>
+
+  <div class="scene" id="scene">月落乌啼，钟声渡江</div>
+</main>
+
+<button class="fs" id="fsBtn" type="button">全屏</button>
+
+<script>
+var el = function (id) { return document.getElementById(id); };
+
+/* 十二时辰 —— start 为该时辰起始小时（24 小时制） */
+var SHICHEN = [
+  {ch:'子', full:'子时', alias:'夜半', start:23, range:'23:00—01:00', scene:'月落乌啼，钟声渡江'},
+  {ch:'丑', full:'丑时', alias:'鸡鸣', start:1,  range:'01:00—03:00', scene:'残星几点，荒鸡初啼'},
+  {ch:'寅', full:'寅时', alias:'平旦', start:3,  range:'03:00—05:00', scene:'天光未启，晨雾将开'},
+  {ch:'卯', full:'卯时', alias:'日出', start:5,  range:'05:00—07:00', scene:'东方既白，旭日扶桑'},
+  {ch:'辰', full:'辰时', alias:'食时', start:7,  range:'07:00—09:00', scene:'晨炊初起，人间烟火'},
+  {ch:'巳', full:'巳时', alias:'隅中', start:9,  range:'09:00—11:00', scene:'日上三竿，市井渐喧'},
+  {ch:'午', full:'午时', alias:'日中', start:11, range:'11:00—13:00', scene:'光满中天，日影将昃'},
+  {ch:'未', full:'未时', alias:'日昳', start:13, range:'13:00—15:00', scene:'日影西斜，茶烟半凉'},
+  {ch:'申', full:'申时', alias:'晡时', start:15, range:'15:00—17:00', scene:'夕食将至，倦鸟归林'},
+  {ch:'酉', full:'酉时', alias:'日入', start:17, range:'17:00—19:00', scene:'落日衔山，暮色四合'},
+  {ch:'戌', full:'戌时', alias:'黄昏', start:19, range:'19:00—21:00', scene:'一更初起，灯火万家'},
+  {ch:'亥', full:'亥时', alias:'人定', start:21, range:'21:00—23:00', scene:'人声渐定，夜气沉沉'}
+];
+
+var CIRC = 2 * Math.PI * 90;
+var CN = ['零','一','二','三','四','五','六','七','八','九','十'];
+var WEEK = ['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+
+/* 环上十二字 */
+var labelsBox = el('labels');
+SHICHEN.forEach(function (it, i) {
+  var s = document.createElement('span');
+  s.className = 'lab';
+  s.textContent = it.ch;
+  var a = -Math.PI / 2 + i * Math.PI / 6;
+  s.style.left = (50 + 33 * Math.cos(a)).toFixed(3) + '%';
+  s.style.top  = (50 + 33 * Math.sin(a)).toFixed(3) + '%';
+  labelsBox.appendChild(s);
+});
+var labNodes = Array.prototype.slice.call(labelsBox.children);
+
+/* 内圈刻度 */
+var ticks = el('ticks');
+for (var i = 0; i < 12; i++) {
+  var a2 = (-90 + i * 30) * Math.PI / 180;
+  var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', (100 + 76 * Math.cos(a2)).toFixed(2));
+  c.setAttribute('cy', (100 + 76 * Math.sin(a2)).toFixed(2));
+  c.setAttribute('r', '1');
+  c.setAttribute('fill', 'rgba(201,162,39,.4)');
+  ticks.appendChild(c);
+}
+
+/* 农历 */
+var lunarFmt = null;
+try {
+  lunarFmt = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {year:'numeric', month:'long', day:'numeric'});
+} catch (e) { lunarFmt = null; }
+
+var LUNAR_DIGIT = ['一','二','三','四','五','六','七','八','九','十'];
+
+/* 1 -> 初一，10 -> 初十，21 -> 廿一，30 -> 三十 */
+function lunarDay(n) {
+  if (n <= 10) return '初' + LUNAR_DIGIT[n - 1];
+  if (n < 20) return '十' + LUNAR_DIGIT[n - 11];
+  if (n === 20) return '二十';
+  if (n < 30) return '廿' + LUNAR_DIGIT[n - 21];
+  return '三十';
+}
+
+function lunarText(now) {
+  if (!lunarFmt) return '';
+  try {
+    var parts = lunarFmt.formatToParts(now);
+    var o = {};
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].type !== 'literal') o[parts[i].type] = parts[i].value;
+    }
+    var day = parseInt(o.day, 10);
+    if (o.yearName && o.month && day > 0) {
+      return '农历' + o.yearName + '年' + o.month + lunarDay(day);
+    }
+  } catch (e) {}
+  try {
+    return '农历' + lunarFmt.format(now).replace(/^\s*\d{4}\s*年?\s*/, '');
+  } catch (e2) { return ''; }
+}
+
+var lastIdx = -1;
+
+function render() {
+  var now = new Date();
+  var Y = now.getFullYear(), Mo = now.getMonth() + 1, D = now.getDate();
+  var h = now.getHours(), mi = now.getMinutes(), se = now.getSeconds();
+
+  /* 时辰索引：23:00 起为子时 */
+  var idx = Math.floor(((h + 1) % 24) / 2);
+  var it = SHICHEN[idx];
+
+  var t = h * 60 + mi + se / 60;
+  var elapsed = ((t - it.start * 60) % 1440 + 1440) % 1440;
+  if (elapsed > 120) elapsed = 120;
+
+  /* 日期 */
+  el('solar').textContent = Y + '年' + Mo + '月' + D + '日';
+  el('weekday').textContent = WEEK[now.getDay()];
+  if (lunarFmt) {
+    var ls = lunarText(now);
+    if (ls) {
+      el('lunar').textContent = ls;
+      el('lunar').style.display = '';
+      el('sep2').style.display = '';
+    } else {
+      el('lunar').style.display = 'none';
+      el('sep2').style.display = 'none';
+    }
+  } else {
+    el('lunar').style.display = 'none';
+    el('sep2').style.display = 'none';
+  }
+
+  /* 数字时间 */
+  el('clock').textContent = pad(h) + ':' + pad(mi) + ':' + pad(se);
+
+  /* 时辰切换 */
+  if (idx !== lastIdx) {
+    if (lastIdx >= 0 && labNodes[lastIdx]) labNodes[lastIdx].classList.remove('on');
+    if (labNodes[idx]) labNodes[idx].classList.add('on');
+    el('bigChar').textContent = it.full;
+    el('alias').textContent = it.alias;
+    el('range').textContent = it.range;
+    el('scene').textContent = it.scene;
+    var big = el('bigChar');
+    big.style.animation = 'none';
+    void big.offsetWidth;
+    big.style.animation = 'pop .7s ease-out';
+    lastIdx = idx;
+  }
+
+  /* 时辰进度环 */
+  var pct = elapsed / 120;
+  el('prog').style.strokeDashoffset = (CIRC * (1 - pct)).toFixed(2);
+
+  /* 刻：一时辰八刻，一刻 15 分钟 */
+  var ke = Math.min(8, Math.floor(elapsed / 15) + 1);
+  el('ke').textContent = CN[ke] + '刻';
+
+  /* 更点：一夜五更，戌时起一更，每更两点小时，每更五点为 24 分钟 */
+  var off = ((t - 19 * 60) % 1440 + 1440) % 1440;
+  if (off < 600) {
+    var geng = Math.floor(off / 120) + 1;
+    var dian = Math.floor((off % 120) / 24) + 1;
+    el('gengdian').textContent = CN[geng] + '更' + CN[dian] + '点';
+  } else {
+    el('gengdian').textContent = '日间不计';
+  }
+}
+
+/* 按整秒对齐刷新 */
+var timer = 0;
+function tick() {
+  clearTimeout(timer);
+  render();
+  timer = setTimeout(tick, 1000 - (Date.now() % 1000) + 10);
+}
+tick();
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden) tick();
+});
+
+/* 全屏 */
+var fsBtn = el('fsBtn');
+fsBtn.addEventListener('click', function () {
+  var d = document;
+  if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+    var req = d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen;
+    if (req) req.call(d.documentElement);
+  } else {
+    var exit = d.exitFullscreen || d.webkitExitFullscreen;
+    if (exit) exit.call(d);
+  }
+});
+document.addEventListener('fullscreenchange', function () {
+  fsBtn.textContent = document.fullscreenElement ? '退出' : '全屏';
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'f' || e.key === 'F') fsBtn.click();
+});
+</script>
+</body>
+</html>
